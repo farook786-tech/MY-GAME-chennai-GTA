@@ -1,5 +1,73 @@
 const $=id=>document.getElementById(id),T=THREE,S=new T.Scene(),C=new T.PerspectiveCamera(56,1,.08,310);
-const R=new T.WebGLRenderer({canvas:$('world'),antialias:true,alpha:false});
+function createRenderer(){
+ const canvas=$('world');
+ try{return new T.WebGLRenderer({canvas,antialias:true,alpha:false})}catch{
+  const screen=canvas.cloneNode();canvas.replaceWith(screen);
+  const g=screen.getContext('2d');
+  let ratio=1;
+  function rect(a,b,w,h,col){g.fillStyle=col;g.fillRect(a-w/2,b-h/2,w,h)}
+  function disk(a,b,r,col,outline=false){
+   g.beginPath();g.arc(a,b,r,0,Math.PI*2);
+   if(outline){g.strokeStyle=col;g.lineWidth=.14;g.stroke()}else{g.fillStyle=col;g.fill()}
+  }
+  function person(o,col){
+   if(!o.visible)return;
+   const {x:a,z:b}=o.position;
+   disk(a,b,.47,'#142337');disk(a,b,.38,col);disk(a,b,.19,'#ffe1bc')
+  }
+  function car(o,col,i){
+   if(!o.visible)return;
+   let w=i===1?.7:i===3?2.25:1.75,h=vehicleRadius[i]*2;
+   g.save();g.translate(o.position.x,o.position.z);g.rotate(-o.rotation.y);
+   rect(.09,.14,w+.24,h+.25,'#132331');rect(0,0,w,h,col);
+   rect(0,-h*.22,w*.84,h*.19,'#234154');rect(0,h*.31,w*.82,h*.13,'#32465a');
+   for(const s of [-1,1]){rect(s*w*.31,-h*.47,w*.25,.15,'#fff7ba');rect(s*w*.31,h*.47,w*.25,.14,'#ff5235')}
+   g.restore()
+  }
+  function render(){
+   const W=screen.width,H=screen.height,court=field&&actType!=='route',wide=court&&wideCourt();
+   const k=court?Math.min(W/(wide?25:17),H/(wide?19:28)):Math.min(W/26,H/(ride<0?25:44));
+   g.fillStyle=court?'#163843':'#53796e';g.fillRect(0,0,W,H);g.save();
+   g.translate(W/2,H*(court?.54:.62));g.scale(k,k);g.rotate(court?(wide?-pi/2:0):-yaw);g.translate(court?45:-x,court?15:-z);
+   if(!court){
+    rect(60,0,106,700,'#d6b582');rect(116,0,200,700,'#24849a');
+    for(const a of roads)rect(a,0,10,314,'#304152');
+    for(const a of cross)rect(-60,a,130,10,'#304152');
+    for(const a of roads)for(let b=-157;b<157;b+=4)rect(a,b,.11,2,'#f1ce8c');
+    for(const a of cross)for(let b=-124;b<5;b+=4)rect(b,a,2,.11,'#f1ce8c');
+    for(const [a,b] of blocks){
+     rect(a+.45,b+.65,17.5,17.5,'#29414a');rect(a,b,17.24,17.24,'#ede0c1');
+     rect(a,b,16.5,16.5,['#aa7968','#7f939c','#c49975'][Math.abs(a+b)/30%3]);
+     rect(a+3,b-3,6,5,'#645d60');rect(a+3,b-3.4,5.8,4.7,'#d3b399');disk(a-5,b+4,1.3,'#405367')
+    }
+    for(const a of [7,127])rect(a===7?-105:-15,a,8,2,'#bd7248');
+    for(const a of [-112,-98])for(const b of [-105,105])for(const s of [-5,5])rect(a,b+s,2.76,6,'#87614d');
+    for(const [a,b] of ramps)rect(a,b,2.8,2,'#e59947');
+    disk(-15,135,2,'#18c693');rect(-15,135,2.6,.7,'white');rect(-15,135,.7,2.6,'white')
+   }
+   rect(-45,-15,13,17.4,'#fff3cd');rect(-45,-15,12.7,17.1,'#ae593b');rect(-45,-15,.12,17,'#ffeabc');
+   for(const q of seats)rect(-45,q.o.position.z,12.7,.07,'#ffd2a4');
+   if(court){
+    seats.forEach(q=>person(q.o,'#ff752a'));defenders.forEach(q=>person(q.o,'#26e2cf'));
+    if(passCue.visible)disk(-45,passCue.position.z,.63,'#69ff88',true)
+   }else{
+    traffic.forEach((o,i)=>car(o,i%2?'#fbac58':'#cfdbdb',2));
+    rides.forEach((o,i)=>car(o,i===ride?'#ffbc36':'#4ad5e8',i));
+    walkers.forEach(o=>person(o,'#ddd'));officers.forEach(q=>person(q.o,'#619aff'));
+    rivals.forEach(q=>person(q.o,'#ff5346'));car(quarry,'#ff681e',6);car(pursuer,'#e64849',7);
+    for(const o of [bag,contact,fugitive])person(o,'#ffb84a');
+    for(const o of beacons)if(o.visible)disk(o.position.x,o.position.z,.17,'#ffcb58');
+    if(marker.visible)disk(marker.position.x,marker.position.z,1.8+.22*Math.sin(5*t),'#ffcd44',true)
+   }
+   if(court||ride<0)person(hero,'#ff9e32');
+   disk(x,z,court||ride<0?.61:vehicleRadius[ride]+.23,'#ffdc51',true);
+   if(!court){g.translate(x,z);g.rotate(yaw);let a=ride<0?1:vehicleRadius[ride]+.73;g.beginPath();g.moveTo(0,-a-.6);g.lineTo(-.42,-a);g.lineTo(.42,-a);g.fillStyle='white';g.fill()}
+   g.restore()
+  }
+  return {render,shadowMap:{},setPixelRatio(v){ratio=v},setSize(w,h){screen.width=w*ratio;screen.height=h*ratio;screen.style.width=w+'px';screen.style.height=h+'px'}}
+ }
+}
+const R=createRenderer();
 let lite=false;
 try{lite=localStorage.getItem('bellLite')==='yes'}catch{}
 function resize(){R.setPixelRatio(Math.min(devicePixelRatio,lite?1:1.45,Math.sqrt((lite?640000:1540000)/(innerWidth*innerHeight))));R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}
