@@ -84,10 +84,10 @@ function streetAI(dt){
  else pos.x+=(roads[i%5]-dir*2.15-pos.x)*dt*2;
  pos.z+=dt*vel*dir*(jam?.53:1);
  if(Math.abs(pos.z)>160)pos.z=-dir*159;
- if(free&&lift<.8&&Math.abs(x-pos.x)<(ride<0?1.13:1.68)&&Math.abs(z-pos.z)<range+(ride<0?.2:vehicleRadius[ride]*.72)&&iframes<=0&&vel+Math.abs(pace)>2.5){
+ if(free&&!(story&&!idx&&!step&&parked)&&lift<.8&&Math.abs(x-pos.x)<(ride<0?1.13:1.68)&&Math.abs(z-pos.z)<range+(ride<0?.2:vehicleRadius[ride]*.72)&&iframes<=0&&vel+Math.abs(pace)>2.5){
  crash(vel+Math.abs(pace)*.56);
  let dest=x+(pos.x>x?-1:1)*1.9;
- if(valid(dest,z))x=dest
+ if(valid(dest,z,ride<0?.48:ride===1?.73:1.45))x=dest
  }
  });
  rides.forEach((o,i)=>{o.visible=Math.hypot(x-o.position.x,z-o.position.z)<76;if(o.visible)flashLights(o)});

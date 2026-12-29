@@ -16,20 +16,23 @@ function stopJob(){story=false;stage=null;hideStory()}
 function profile(){try{return JSON.parse(localStorage.getItem(worldKey))||{}}catch{return {}}}
 function checkpoint(){
  if(!story)return;
- try{localStorage.setItem(worldKey,JSON.stringify({idx,step,wallet,seconds,x,z,yaw,ride,boosted}))}catch{hint('Storage unavailable',2)}
+ try{localStorage.setItem(worldKey,JSON.stringify({idx,step,wallet,seconds,x,z,yaw,ride,boosted,parkedRides:rides.map(o=>[o.position.x,o.position.z,o.rotation.y])}))}catch{hint('Storage unavailable',2)}
 }
 function mount(i,a,b,dir){
  land();ride=i;x=a;z=b;yaw=dir;pace=0;hero.visible=i<0||i===1;
  if(i>=0){rides[i].position.set(x,0,z);rides[i].rotation.y=-yaw;rides[i].visible=true;bodywork[i]=100}
 }
-function launch(){
+function launch(brief=true){
  let data=profile();if(data.idx===jobs.length)return ending();
  reset();free=story=true;field=standalone=false;
  idx=data.idx||0;step=data.step||0;seconds=data.seconds||0;wallet=data.wallet||0;boosted=!!data.boosted;
  boost=100;
  if(data.x!==undefined)mount(data.ride,data.x,data.z,data.yaw);
  else mount(1,0,39,0);
- state('play');prepare()
+ if(Array.isArray(data.parkedRides))data.parkedRides.forEach(([a,b,h],i)=>{
+ if(i!==ride&&rides[i]&&valid(a,b)){rides[i].position.set(a,0,b);rides[i].rotation.y=h}
+ });
+ state('play');prepare();if(brief)chapter()
 }
 function ending(){
  let d=profile();
@@ -59,8 +62,8 @@ function prepare(){
  let options=[[x,z+14],[x,z-14],[x-14,z],[x+14,z]];
  let p=options.find(a=>valid(...a,1.15))||[x,z];pursuer.position.set(p[0],0,p[1]);
  }
- if(step===0&&idx>0)title(String(idx+1).padStart(2,'0')+'   /   '+jobs[idx][0]);
- radio(jobs[idx][1],stage.line);if(!idx&&!step)hint('Push up to accelerate  •  Hold ⚡ for boost',4);
+ chapterBanner=0;
+ radio(jobs[idx][1],stage.line);hint(instruction(),6);
  checkpoint()
 }
 function complete(){
@@ -71,6 +74,7 @@ function complete(){
  if(ride>=0)bodywork[ride]=100;
  checkpoint();hint('Mission complete   +₹'+bonus+'   •   Saved',3);
  if(idx>=jobs.length){stopJob();ending();return}
+ prepare();chapter(bonus);return
  }else if(last.type==='collect')hint('Passenger aboard',2);
  prepare()
 }
@@ -108,9 +112,9 @@ function moveTo(o,p,v,dt){
 }
 function follow(dt,type){
  let walk=type==='foot',tailing=type==='tail',o=walk?fugitive:quarry,d=gap(userPos(),loc(o));
- if(d<(walk?13:37)&&(walk?ride<0:ride>=0))parked=false;
- if(d>64)parked=true;
- let v=walk?3.05:tailing?6.5:8.5;
+ if((idx||step||Math.abs(pace)>.5||!parked)&&d<(walk?13:37)&&(walk?ride<0:ride>=0))parked=false;
+ if(d>48)parked=true;
+ let v=walk?3.05:tailing?6.5:idx===0?6:8.5;
  if(!parked&&moveTo(o,followRoute[leg],v,dt))leg=(leg+1)%followRoute.length;
  if(walk)o.move(parked?0:v,dt);
  objective=loc(o);
@@ -121,7 +125,7 @@ function follow(dt,type){
  return (walk?ride<0:ride>=0)&&d<(walk?2.4:5.7)&&!parked
 }
 function pursuit(dt){
- let last=trail.at(-1)||userPos();
+ let last=trail[trail.length-1]||userPos();
  if(gap(last,userPos())>1.4)trail.push(userPos());
  if(trail.length>100)trail.shift();
  if(trail.length>1&&moveTo(pursuer,trail[0],7.65,dt))trail.shift();
@@ -147,7 +151,7 @@ function mission(dt){
   }
  }
  if(type==='drive')done=d<5&&ride>=0&&grounded;
- if(type==='collect')done=d<5&&ride>=0&&pace<3.5;
+ if(type==='collect')done=d<5&&ride>=0&&Math.abs(pace)<3.5&&grounded;
  if(type==='talk'||type==='take'||type==='photo'){
  close=d<(type==='photo'?8:4.6)&&ride<0;
  label=type==='talk'?'Talk':type==='take'?'Pick up':'Photo';
@@ -158,10 +162,15 @@ function mission(dt){
  d=gap(userPos(),objective);
  let needRide=['chase','tail','escape','collect','drive'].includes(type)&&ride<0;
  let needFoot=['take','talk','photo','foot','fight'].includes(type)&&ride>=0&&d<14;
- let sub=needRide?'Get a ride':needFoot?'Stop & exit':type==='collect'&&d<5?'Brake to collect':type==='tail'?((d<6?'Back off':d>36?'Close in':'Stay close')+' · '+Math.floor(tracked)+'/12s'):type==='escape'?('Open a 26 m gap · '+Math.round(coolOff/3.4*100)+'%'):type==='fight'?(objective[1]===96?'North entrance':rivals.filter(q=>q.life>0).length+' guards'):close?label+' now':Math.ceil(d)+' m';
+ let sub=ride>=0&&bodywork[ride]<=0?'Phone → Call a bike':needRide?'Phone → Call a bike':needFoot?'Stop & exit':type==='collect'&&d<5?'Brake to collect':type==='tail'?((d<6?'Back off':d>36?'Close in':'Stay 6–36 m away')+' · '+Math.floor(tracked)+'/12s'):type==='escape'?('Open a 26 m gap · '+Math.round(coolOff/3.4*100)+'%'):type==='fight'?(objective[1]===96?'North entrance':rivals.filter(q=>q.life>0).length+' guards'):close?label+' now':Math.ceil(d)+' m';
  $('year').textContent=(idx+1)+' / '+jobs.length+'   •   '+jobs[idx][0]+'   /   ₹'+wallet;
- $('goal').textContent=stage.title+'  ·  '+sub;
+ $('goal').textContent=(step+1)+'/'+jobs[idx][2].length+'  '+stage.title+'  ·  '+sub;
  if(close)$('act').textContent=label;
+ $('act').classList.toggle('ready',close);
+ if(type==='take'||type==='talk'||type==='photo'){
+  if(needFoot&&Math.abs(pace)>4) $('goal').textContent=stage.title+'  ·  Brake → Exit';
+  else if(ride<0&&!close&&d>35&&nearest()<0)$('goal').textContent+=' • Phone → Call a bike'
+ }
  marker.visible=type!=='fight'||objective[1]===96;marker.position.set(objective[0],0,objective[1]);ring.visible=type!=='escape';arrow.position.y=(quarry.visible||pursuer.visible?3.8:2.8)+Math.sin(t*3)*.16;arrow.rotation.y=t;
  gold.color.set(type==='escape'?0xff4949:0xffbf41);
  if(type!=='escape')traceRoad(dt);
@@ -182,9 +191,64 @@ function phone(){
  if(!story)return cityMap();
  pace=0;
  let go=()=>state('play');
- let options=[['Return',go],['Edit name',()=>identify(phone,true)],['Memories',()=>album(Math.min(idx,23),phone)],['Call a bike',()=>{let spots=[[x+3,z],[x-3,z],[x,z+3],[x,z-3],[x,z]].filter(a=>valid(...a,1));let a=spots[0]||[0,45];mount(1,...a,yaw);go()}],['Restart objective',()=>{go();prepare()}]];
+ let options=[['Return',go],['Edit name',()=>identify(phone,true)],['Memories',()=>album(Math.min(idx,23),phone)],['Call a bike',()=>{let spots=[[x+3,z],[x-3,z],[x,z+3],[x,z-3],[x,z]].filter(a=>valid(...a,1));let a=spots.find(p=>rides.every((v,i)=>i===1||gap(p,loc(v))>vehicleRadius[i]+.8));if(!a){go();hint('Move towards the road and call again',3);return}mount(1,...a,yaw);go()}],['Retry checkpoint',()=>launch(false)],['Story recap',()=>chapter(0,phone)]];
  if(stage.type==='fight')options.push(['Quiet entrance',()=>{go();objective=[-105,96];navTimer=0;radio('Vicky','Use the north entrance on foot. Keep your weapon down.',7)}]);
  if(wallet>=900&&!boosted)options.push(['Tune engine ₹900',()=>{boosted=true;wallet-=900;checkpoint();go()}]);
  if(wallet>=250)options.push(['Repair & heal ₹250',()=>{wallet-=250;health=100;if(ride>=0)bodywork[ride]=100;checkpoint();go()}]);
- card('{player}   /   ₹'+wallet+'   •   '+Math.floor(seconds/60)+' min',jobs[idx][0],jobs[idx][1]+'  —  '+stage.line+'\n\n'+stage.title+'   /   '+stage.where.toUpperCase()+'\nFollow the gold dots. Pull down to reverse. Brake before a turn. Walk up to people and items to interact.',options)
+ card('{player}   /   ₹'+wallet+'   •   '+Math.floor(seconds/60)+' min',jobs[idx][0],jobs[idx][1]+'  —  '+stage.line+'\n\n'+stage.title+'   /   '+locationLabel()+'\n'+instruction(),options)
+}
+
+const chapterText=[
+ "Chennai, 2006-la porandhen. En height pathi school-la neraya kindal pannanga. “Un vegatha paaru,” nu Coach enna Kho-kho team-la serthaanga. Ippo andha ground-a vikka poraanga.",
+ "Camera kedaichiduchu. Aana memory card enga? Van-a pona vaaram ottina driver Vicky. Avan police-kitta pesa ready.",
+ "Vicky kudutha copy-la school land number irukku. Adha verify panna en pazhaya register venum. Anju varaikkum CBSE fees katta Amma raathiri full-aa thaichaanga. Appa andha receipts-a innum vechirukkaaru.",
+ "Marks koranjadhum school enakku TC kuduthanga. Pudhu school-la thaan Coach-a sandhichen. Andha ground-a kaapaatha ippo oru clue irukku. Camera case-la blue paint. Vicky garage-la adhe colour.",
+ "Contractor-a follow pannom. Aana avan driver-a bus stop-la vittutu poitaan. Driver safe-aa irundha thaan card enga nu theriyum.",
+ "Driver-oda helper kudutha key-la “9” nu irukku. Harbour locker-la thaan card. Guards-kitta sandai vendaamna Phone-la Quiet entrance select pannu.",
+ "Card kedaichiduchu. Naan zonal, district win panni state-ku select aanen. Corona-la tournament ninnuduchu. Andha kadaisi match video-la ground fence theriyudhu. Innoru angle venum.",
+ "Lockdown-la Nila kooda daily call. College varaikkum love pannom. Ippo rendu perum vera vazhila porom. Ava phone-la irundha original clip-a kudukka Chennai vandhirukkaa.",
+ "Nila video-la full fence theriyudhu. Paper-la potta clip-la andha part-a cut pannirukkaanga. Editor-kitta yaar kaasu kuduthaanga?",
+ "Envelope-la municipal seal. Inspector-kitta oru witness irukkaaru. Avar pesuradha record panna studio-ku kootitu poganum.",
+ "Appa enna doctor-a paakanumnu aasa pattaaru. Bio kedaikkaama school maathinen. 11th-la bunk panni maatikitten. Marks kammi. NEET, JEE rendum clear aagala. Ippo AI engineer-aa vaangura mudhal sambalam. Ammakku oru surprise.",
+ "Veetla ellarum sirichittu irundhom. Appo Coach call. Pasangala ground-a vittu veliya poga solli notice vandhirukku. Yaar anuppinaanga nu kandupidikkanum.",
+ "12th annual day-la naan aadina dance-a photo eduthadhu Yazhini. Ippo ava photographer. Fence-a maathina raathiri edutha photo ava kitta irukku.",
+ "Yazhini photo-la van number clear-aa theriyudhu. Yaaro backup-a thedi garage-kulla vandhirukkaanga. Vicky phone edukka maatraan.",
+ "Innikki raathiri ground-a kaali panna poraanga. Team kit, medals, school records ellam safe-aa eduthu vekkanum. Amma veetla idam senjirukkaanga.",
+ "Surveyor solraaru, “Sale deed-la irukkuradhu en kaiyezhuthu illa.” Original ledger-la yaar peru irukku nu paakkanum.",
+ "Ledger police kitta irukku. Aana witness interview naduvula power cut. Recorder-la save aana kadaisi frame-a recover panna oru technician venum.",
+ "Original proof ready. Press office varaikkum namma pinnadi varavangala thisai thiruppanum. Inspector oru empty case vechirukkaaru.",
+ "Plan work aachu. Aana garage key missing. Vicky-a yaaro harbour-ku kootitu poitaanga. Avana mudhalla kandupidikkanum.",
+ "Vicky statement ready. Court-ku original card-um venum. Namma munnaadi fake copy poi sera koodaadhu.",
+ "Court decision vara varaikkum juniors-ku oru match. Current pochu. College second year-la naan senja offline replay app ippo use aagum. Laptop-a eduthuttu vaa.",
+ "Replay paarthadhum namma captain point-a opposite team-ku kuduthaan. Yazhini andha handshake-a capture pannittaa. Ippo court order-a vaangi unmaiya publish pannalaam.",
+ "Ground school-kku thaan! Yazhiniyum naanum serndhu oru veedu eduthom. Ava studio pakkathula free Saturday lab aarambikka porom. Amma oru pazhaya porula kondu vara sonnaanga.",
+ "2031. Appa en height-a pencil-la mark panna doorframe ippo lab vaasalla irukku. Oru paiyan veliya nikkiraan. “Anna, naan konjam short. Enna team-la eduppaangala?”"
+];
+
+function locationLabel(){
+ return ({light:'Lighthouse',pier2:'Fishing boats',roof:'Harbour gate',field:'School ground',press:'Print shop',station:'Police station',tea:'Tea shop',beach:'Marina Beach',bus:'Bus stop',office:'Survey office'})[stage.where]||stage.where.toUpperCase()
+}
+function instruction(){
+ return ({
+ chase:'Stick ↑ or W to drive. Orange van-kitta 5 m varaikkum po.',
+ take:'Gold dots-a follow pannu. Exit → bag pakkathula Pick up.',
+ talk:'Gold ring pakkathula Exit. Nadandhu poi Talk press pannu.',
+ photo:'Exit first. Gold ring-kulla nadandhu poi Photo press pannu.',
+ foot:'Exit → Run. Avan pakkathula 2 m varaikkum po.',
+ drive:'Vehicle-la gold ring-kulla po. Bike venumna Phone → Call a bike.',
+ collect:'Vehicle-la gold ring-kulla Brake pannu. Exit panna vendaam.',
+ tail:'Van pinnadi 6–36 m gap-la 12 seconds drive pannu.',
+ escape:'Red patrol-a vittu 26 m thalli 4 seconds drive pannu.',
+ fight:'Phone → Quiet entrance. North gate-ku nadandhu po.'
+ })[stage.type]
+}
+function chapter(bonus=0,back=null){
+ const prologue=idx===0&&step===0;
+ const proceed=()=>{pace=0;state('play');radio(jobs[idx][1],stage.line,8);hint(instruction(),6)};
+ const brief=()=>card('Chennai  /  '+locationLabel()+'  •  '+(step+1)+' of '+jobs[idx][2].length,
+ stage.title, (prologue?'Coach: “{player}, namma ground school-ukku sondham nu prove panna pazhaya video venum. Camera-va orange van-la thookittu poraanga!”':stage.line)+'\n\n'+instruction(),
+ [[prologue?'Start chase →':'Play →',proceed],['Back',()=>chapter(bonus,back)]]);
+ card((bonus?'Saved  +₹'+bonus+'   /   ':'')+'Chapter '+(idx+1)+' of 24  •  '+(prologue?'{player}':jobs[idx][1]),
+ prologue?'En ground, en kadhai':jobs[idx][0],chapterText[idx],
+ back?[['Back',back]]:[[prologue?'Coach calls →':'Next objective →',brief],['Play now',proceed],['Menu',menu]])
 }

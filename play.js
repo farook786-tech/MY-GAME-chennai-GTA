@@ -16,11 +16,16 @@ function reset(){
  land();wanted=false;heat=0;resetStreet();
 }
 function state(s){
- mode=s;
+ lastStill=null;mode=s;
+ stickId=look=null;
+ toast=0;$('tip').hidden=true;
+ if(s!=='play')pace=0;
  let sport=field&&actType!=='route';
- $('hud').classList.toggle('sport',sport);$('act').classList.remove('ready');
+ $('hud').classList.toggle('sport',sport);
+ $('task').append($('status'));
+ (sport?$('hud'):$('task')).append($('tip'));$('act').classList.remove('ready');
  $('status').hidden=$('mapBtn').hidden=$('fight').hidden=!free;
- if(s!=='play'){tracer.visible=false;gun.visible=false;$('veil').style.boxShadow='';if(s!=='pause')clearTeam()}
+ if(s!=='play'){tracer.visible=false;gun.visible=false;$('veil').style.boxShadow='';if(!field)clearTeam()}
  turbo=braking=false; $('drivePad').hidden=!(s==='play'&&free&&ride>=0);$('mapBtn').textContent=story?'Phone':'Map';
  $('home').hidden=s!=='menu';$('card').hidden=!['dialog','pause'].includes(s);$('hud').hidden=s!=='play';keys={};joy=[0,0];$('nub').style.transform='';sprint=false;
 }
@@ -59,11 +64,14 @@ function action(){
  if(interact())return;
  if(ride>=0){
  if(!grounded||lift>.18){hint('Land before exiting',1);return}
- land();for(let i=0;i<12;i++){let a=x+2.6*Math.cos(i*pi/6),b=z+2.6*Math.sin(i*pi/6);if(valid(a,b)){x=a;z=b;ride=-1;pace=0;hero.visible=true;return}}
+ land();
+ let exitAngle=story&&objective?Math.atan2(objective[1]-z,objective[0]-x):yaw;
+ for(let i=0;i<12;i++){let angle=exitAngle+(i%2?1:-1)*Math.ceil(i/2)*pi/6;
+ let a=x+2.6*Math.cos(angle),b=z+2.6*Math.sin(angle);if(valid(a,b)&&rides.every((v,i)=>i===ride||Math.hypot(v.position.x-a,v.position.z-b)>vehicleRadius[i]+.34)){x=a;z=b;ride=-1;pace=0;hero.visible=true;if(story&&objective)yaw=Math.atan2(objective[0]-x,z-objective[1]);hero.rotation.y=-yaw;return}}
  return
  }
  let n=nearest();
- if(n>=0&&(free||idx>=16)){fx(120,.4);ride=n;let p=rides[n].position;x=p.x;z=p.z;hero.visible=n===1;sprint=false;hint('Up to drive • Left/right to turn • Down to reverse')}
+ if(n>=0&&(free||idx>=16)){pace=0;yaw=-rides[n].rotation.y;fx(120,.4);ride=n;let p=rides[n].position;x=p.x;z=p.z;hero.visible=n===1;sprint=false;hint('Up to drive • Left/right to turn • Down to reverse')}
  else sprint=!sprint
 }
 // A second finger often has no compatibility click while the stick owns the first.
@@ -72,12 +80,13 @@ $('act').onclick=e=>{if(e.detail===0)action()};
 let stick=$('stick'),look=null,prev=0,stickId=null;
 function drag(e){let r=stick.getBoundingClientRect(),a=(e.clientX-r.left-r.width/2)/(r.width*.34),b=(e.clientY-r.top-r.height/2)/(r.height*.34),s=Math.max(1,Math.hypot(a,b));joy=[a/s,-b/s];$('nub').style.transform='translate('+joy[0]*39+'px,'+(-joy[1]*39)+'px)'}
 stick.onpointerdown=e=>{if(stickId!==null)return;stickId=e.pointerId;stick.setPointerCapture(e.pointerId);drag(e)};
-stick.onpointermove=e=>{if(stick.hasPointerCapture(e.pointerId))drag(e)};
+stick.onpointermove=e=>{if(stickId===e.pointerId&&stick.hasPointerCapture(e.pointerId))drag(e)};
 stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{if(e.pointerId!==stickId)return;stickId=null;joy=[0,0];$('nub').style.transform=''};
 $('world').onpointerdown=e=>{if(mode==='play'&&(!field||actType==='route')){look=e.pointerId;prev=e.clientX;$('world').setPointerCapture(look)}};
 $('world').onpointermove=e=>{if(e.pointerId===look){yaw+=(e.clientX-prev)*.009;prev=e.clientX}};
 $('world').onlostpointercapture=()=>look=null;
-addEventListener('keydown',e=>{if(!$('nameScreen').hidden){if(e.key==='Escape')closeName();return}keys[e.code]=1;if(!e.repeat){if(e.code==='KeyE'||(field&&actType!=='route'&&e.code==='Space')){e.preventDefault();action()}if(e.code==='KeyF')strike(false);if(e.code==='Space'&&free){e.preventDefault();strike(true)}if(e.code==='KeyM'&&free&&mode==='play')cityMap();if(e.code==='Escape')mode==='pause'?resume():pause();}});
+addEventListener('keydown',e=>{if(!$('nameScreen').hidden){if(e.key==='Escape')closeName();return}keys[e.code]=1;if(!e.repeat){if(e.code==='KeyE'||(field&&actType!=='route'&&e.code==='Space')){e.preventDefault();action()}if(e.code==='KeyF'&&mode==='play'&&!$('fight').hidden)strike(false);if(e.code==='Space'&&free&&mode==='play'&&!$('fight').hidden){e.preventDefault();strike(true)}if(e.code==='KeyM'&&free&&mode==='play')phone();if(e.code==='Escape')mode==='pause'?resume():pause();}});
+addEventListener('blur',()=>{keys={};joy=[0,0];look=stickId=null;turbo=braking=false;$('nub').style.transform=''});
 addEventListener('keyup',e=>delete keys[e.code]);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 function radar(a,b){
  let ctx=$('rad').getContext('2d');ctx.clearRect(0,0,196,196);ctx.save();ctx.translate(98,98);ctx.rotate(-yaw);ctx.fillStyle='#597182';
@@ -124,11 +133,11 @@ function play(dt){
  let turn=clamp(dx+(keys.ArrowRight||0)-(keys.ArrowLeft||0),-1,1);
  if(stun>0||!bodywork[ride])forward=0;
  let stop=braking||keys.KeyS&&keys.KeyW||keys.KeyB;
- let juice=(turbo||keys.ShiftLeft)&&boost>1&&!stop&&bodywork[ride]>0&&stun<=0;
+ let juice=forward>=0&&(turbo||keys.ShiftLeft)&&boost>1&&!stop&&bodywork[ride]>0&&stun<=0;
  boost=clamp(boost+dt*(juice?-32:7),0,100);
  let desired=stop?0:juice?km[ride]*1.6:forward<-.1?forward*6:forward*km[ride]*(boosted?1.18:1);
  pace+=clamp(desired-pace,-dt*(stop?38:16),dt*(juice?23:12));
- let drift=(2.45-.055*Math.abs(pace))*(stop?1.36:1);
+ let drift=clamp(2.2-.042*Math.abs(pace),.98,2.2)*(stop?1.36:1);
  steer=turn;car.rotation.y-=turn*dt*drift*(pace<-.5?-1:1);
  yaw+=wrap(-car.rotation.y-yaw)*Math.min(1,dt*5.8);
  u-=Math.sin(car.rotation.y)*pace*dt;w-=Math.cos(car.rotation.y)*pace*dt;
@@ -155,10 +164,12 @@ function play(dt){
  $('goal').textContent=fleet[ride]||(combat?'Harbour • '+rivals.filter(q=>q.life).length+' rivals':nearest()>=0?'Ride '+fleet[nearest()]:x<-87?'West Chennai':z>110?'Clinic Road':'Marina');
  pursuitAI(dt);radar(0,0)
 }
-let last=performance.now();
+let lastStill=null,last=performance.now();
 function frame(now){
  let delta=Math.min(.15,(now-last)*.001),dt=Math.min(.065,delta);last=now;if(mode!=='pause')t+=dt;
  if(mode==='menu'){motor(0);requestAnimationFrame(frame);return}
+ if(mode!=='play'&&lastStill===mode){requestAnimationFrame(frame);return}
+ lastStill=mode;
   let arena=field&&actType!=='route';
  if(mode==='play'){
  if(arena){let remain=delta;while(remain>1e-6&&mode==='play'){let step=Math.min(1/60,remain);play(step);tick(step);remain-=step}}
