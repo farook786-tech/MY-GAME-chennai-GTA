@@ -31,7 +31,7 @@ $('nameForm').onsubmit=e=>{
  playerName=value;
  try{localStorage.setItem(nameKey,value)}catch{}
  playerBadge();
- if(story&&stage){$('caller').textContent=cast(jobs[idx][1]);$('words').textContent=cast(stage.line)}
+ if(story&&stage){$('caller').textContent=cast(job()[1]);$('words').textContent=cast(stage.line)}
  const next=afterName;closeName();if(next)next()
 };
 $('rename').onclick=()=>identify(null,true);

@@ -1,16 +1,4 @@
-// Road ambience and a speed-linked engine bed. No external audio files.
-let engine,amp,night=.12;
-function motor(speed){
- if(!ac)return;
- if(!engine){
- let filter=ac.createBiquadFilter();filter.type='lowpass';filter.frequency.value=195;
- engine=ac.createOscillator();engine.type='sawtooth';amp=ac.createGain();amp.gain.value=0;
- engine.connect(filter);filter.connect(amp);amp.connect(ac.destination);engine.start();
- }
- let rpm=36+speed*3.2+(ride===1?15:0);
- engine.frequency.setTargetAtTime(rpm+Math.sin(t*14)*1.3,ac.currentTime,.057);
- amp.gain.setTargetAtTime(speed?.032+.001*speed:0,ac.currentTime,.08)
-}
+let night=.12;
 const hemi=S.children.find(c=>c.isHemisphereLight),headlights=new T.SpotLight(0xffdfaa,0,26,.56,.6,1.3);
 S.add(headlights,headlights.target);
 const glow=document.createElement('canvas');glow.width=glow.height=64;

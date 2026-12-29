@@ -1,9 +1,9 @@
 // Vehicle fleet, pedestrian encounters and patrols
-const fleet=['Auto','Motorbike','Sedan','City bus','4×4','Ambulance','Delivery van','Patrol SUV','Army carrier'];
-const parking=[[-4,36],[3,33],[-3,49],[-30,39],[-4,22],[-15,137],[-90,92],[-105,17],[-105,-102]];
-const km=[11,19,16,10,15,14,12,17,11],vehicleRadius=[1.24,.68,1.72,2.68,1.73,2,2,1.8,2.2];
+const fleet=['Auto','Motorbike','Sedan','City bus','4×4','Ambulance','Delivery van','Patrol SUV','Army carrier','Cargo truck'];
+const parking=[[-4,36],[3,33],[-3,49],[-30,39],[-4,22],[-15,137],[-90,92],[-105,17],[-105,-102],[-90,111]];
+const km=[11,19,16,10,15,14,12,17,11,12],vehicleRadius=[1.24,.68,1.72,2.68,1.73,2,2,1.8,2.2,2.75];
 function buildTruck(i){
- let g=group(),bus=i===3,med=i===5,pol=i===7,mil=i===8,van=i===6||med,len=bus?6.5:mil?4.9:van?4.4:3.96,h=bus?2.98:mil?2.5:van?2.36:1.86,w=bus?2.32:2.05,paint=['','','','#ae372c','#b36a34','#eee8d4','#28698c','#e9e6da','#515e3f'][i];
+ let g=group(),bus=i===3||i===9,med=i===5,pol=i===7,mil=i===8,van=i===6||med,len=bus?6.5:mil?4.9:van?4.4:3.96,h=bus?2.98:mil?2.5:van?2.36:1.86,w=bus?2.32:2.05,paint=['','','','#ae372c','#b36a34','#eee8d4','#28698c','#e9e6da','#515e3f','#cb5a24'][i];
  let add=(...a)=>part(g,...a);shadow(g,w*.76,len*.58);
  add('#263239',0,.46,0,w,.29,len);
  add(paint,0,.94,0,w,.94,len);
@@ -25,6 +25,12 @@ function buildTruck(i){
  if(mil||van)add(mil?'#444b31':paint,0,(h+1.35)/2,len*.17,w,h-1.35,len*.68);
  if(mil)for(let j=-1;j<3;j++)add('#2f3826',0,h-.58,j*.91+.48,w+.06,1.25,.11);
  if(pol||med)for(let s of [-1,1]){let light=add(s>0?'#e33527':'#2b7fff',s*.34,h+.115,-.81,.65,.2,.27);light.userData.flash=s;light.material.emissive.copy(light.material.color)}
+ if(i===9){
+  add('#49575a',0,2,.97,2.5,2.88,4.8);
+  for(let j=0;j<13;j++)add('#899797',0,2,-1.3+j*.37,2.56,2.93,.075);
+  add('#d6c7a0',0,1.99,3.39,2.35,2.66,.06);
+  for(let j of [-1,1]){add('#542e22',j*.68,2,3.45,.06,2.55,.06);add('#f9593b',j*.93,.78,3.48,.32,.2,.05)}
+ }
  return g
 }
 for(let i=3;i<fleet.length;i++)rides.push(buildTruck(i));
@@ -63,12 +69,12 @@ function flashLights(g){for(let o of g.children)if(o.userData.flash)o.material.e
 function hurt(n,why){
  if(iframes>0||!free)return;
  iframes=1.7;shake=.33;health=Math.max(0,health-n);fx(75,.36);hint(why+'  −'+n+' HP',1.35);
- if(health===0){pace=0;card('Marina clinic','Back on your feet','You can recover and continue from your last checkpoint.',[['Recover',()=>{if(story)launch();else{roam();x=-15;z=141;yaw=0}}],['Menu',menu]])}
+ if(health===0){pace=0;card('Marina clinic','Back on your feet','You can recover and continue from your last checkpoint.',[['Recover',()=>{if(story)launch(false);else{roam();x=-15;z=141;yaw=0}}],['Menu',menu]])}
 }
 function crash(speed){
  if(!free||stun>0||speed<2.5||iframes>0)return;
  if(ride>=0){if(!story&&speed>6)heat++;bodywork[ride]=Math.max(0,bodywork[ride]-Math.round(speed*1.35));aggro=9}
- impactBurst();pace=0;stun=.54;hurt(Math.round(speed*(ride<0?1.6:.9)),'Impact');
+ noise(.56,3900,.76);fx(155,.48,38,.46,'triangle');impactBurst();pace=0;stun=.54;hurt(Math.round(speed*(ride<0?1.6:.9)),'Impact');
  if(ride>=0&&!bodywork[ride])hint('Engine disabled • Exit or recover via '+(story?'Phone':'Map')+'',3)
 }
 function streetAI(dt){
@@ -117,10 +123,10 @@ function strike(shoot){
  }else if(!combat)hint('Red markers are rivals',2);
  attackCd=shoot?.32:.42;hitFx=shoot?.16:-.26;
  if(shoot){
- bullets--;fx(120,.16);if(!bullets)reloading=1.45;
+ bullets--;impact(true);if(!bullets){reloading=1.45;noise(.15,4100,.35,.53);noise(.12,4600,.39,1.14)}
  let p=target?target.o.position:{x:x+Math.sin(yaw)*15,z:z-Math.cos(yaw)*15};
  tracer.geometry.setFromPoints([new T.Vector3(x,1.31,z),new T.Vector3(p.x,1.21,p.z)]);tracer.frustumCulled=false;
- }else fx(82,.11)
+ }else impact(false)
 }
 function street(dt){
  roamTime+=dt;
@@ -150,7 +156,7 @@ function street(dt){
 }
 function cityMap(){
  let options=[['Marina',-1,41],['Harbour fight',-105,111],['Army camp',-102,-99],['Police',-105,21],['Clinic',-15,141],['Kho-kho',-45,-6]];
- card('Free roam   /   Fast travel','Chennai','Cyan dots are parked rides. Fight the red rivals at Harbour. The clinic restores health. Select a ride below to start driving.',[...options.map(([n,a,b])=>[n,()=>{ride=-1;hero.visible=true;x=a;z=b;yaw=pace=0;state('play');if(n==='Harbour fight')hint('Face the red rivals • Punch or Fire to lock on',3)}]),...fleet.map((n,i)=>[n,()=>{ride=i;bodywork[i]=100;let v=rides[i];v.position.set(parking[i][0],0,parking[i][1]);v.rotation.y=0;hero.visible=i===1;x=v.position.x;z=v.position.z;yaw=pace=0;state('play')}]),['Back',()=>state('play')],['Menu',menu]])
+ card('Free roam   /   Fast travel','Chennai','Cyan dots are parked rides. Fight the red rivals at Harbour. The clinic restores health. Open Garage to drive any vehicle.',[...options.map(([n,a,b])=>[n,()=>{ride=-1;hero.visible=true;x=a;z=b;yaw=pace=0;state('play');if(n==='Harbour fight')hint('Face the red rivals • Punch or Fire to lock on',3)}]),['Garage',()=>garage(cityMap)],['Side stories',extras],['Back',()=>state('play')],['Menu',menu]])
 }
 // Small pooled debris burst and smoke trail for a damaged engine.
 const sparks=Array.from({length:15},()=>{let m=new T.Mesh(cube,new T.MeshBasicMaterial({color:0xffc555}));m.scale.set(.036,.035,.17);m.visible=false;S.add(m);return m});
