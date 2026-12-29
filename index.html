@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Second Bell — Marina Nights</title>
+<meta name="description" content="Ride through Chennai in an original 3D browser game. Chase the van, recover the footage and save the school ground.">
+<meta name="theme-color" content="#0c1419">
+<link rel="icon" type="image/png" href="/icon.png">
+<meta property="og:title" content="Second Bell — Marina Nights">
+<meta property="og:description" content="Play the Chennai story, explore the city or start a game of Kho-kho.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="/cover.png">
+<link rel="stylesheet" href="style.css">
+<canvas id="world"></canvas>
+<div id="veil"></div><section id="home"><small>சென்னை &nbsp; / &nbsp; 2006 — 2031</small><h1>SECOND<br><em>BELL</em></h1><div style="font:italic 19px Georgia">They stole the only copy.</div><p id="save"></p><div class="row"><button class="hot" id="start">Story mode ▸</button><button id="free">Free roam</button><button id="khoBtn">Extra · Kho-kho</button></div><button id="rename" aria-label="Edit player name"></button><div id="foot">CHENNAI STORIES &nbsp; / &nbsp; 04.1   /   MARINA NIGHTS</div></section>
+<div id="hud" hidden><div id="call" hidden><small id="caller"></small><span id="words"></span></div><div id="banner" hidden></div><div id="drivePad" hidden><button id="brakeBtn">Brake</button><button id="boostBtn">⚡ 100</button></div><div id="status" hidden><div id="life"></div><div id="hp"></div></div><button id="mapBtn" hidden>Map</button><div id="fight" hidden><button id="fist">Punch</button><button id="fire">Fire</button></div><div id="task"><small id="year"></small><span id="goal"></span></div><canvas id="rad" width="196" height="196"></canvas><button id="pause">Ⅱ</button><div id="stick"><div id="nub"></div></div><button class="hot" id="act">Run</button><div id="tip"></div></div>
+<section id="card" hidden><article><small id="stamp"></small><h2 id="heading"></h2><p id="line"></p><div id="choices" class="row"></div></article></section>
+<section id="nameScreen" hidden role="dialog" aria-modal="true" aria-labelledby="nameTitle">
+<form id="nameForm">
+<small>Second Bell &nbsp; / &nbsp; Player</small>
+<h2 id="nameTitle">What’s your name?</h2>
+<input id="nick" aria-label="Player name" placeholder="Your nickname" autocomplete="off" maxlength="48" enterkeyhint="done" dir="auto" spellcheck="false">
+<div id="nameError" role="alert"></div>
+<p>Use a nickname for your story. It stays on this device.</p>
+<div class="row"><button id="confirmName" class="hot" type="submit">Play →</button><button id="cancelName" type="button">Cancel</button></div>
+</form></section>
+<script src="three.min.js"></script><script src="campaign.js"></script><script src="city.js"></script><script src="jobs.js"></script><script src="streets.js"></script><script src="kho.js"></script><script src="citystory.js"></script><script src="mood.js"></script><script src="stunts.js"></script><script src="player.js"></script><script src="play.js"></script></html>
