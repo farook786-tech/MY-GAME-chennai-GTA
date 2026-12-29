@@ -1,6 +1,6 @@
 // Increment the cache version on each release. Install all dependencies before activation.
-const cacheName='second-bell-4.3.1';
-const files='index.html style.css cover.png icon.png three.min.js campaign.js city.js jobs.js streets.js kho.js citystory.js mood.js stunts.js player.js play.js engines.mp3 coach.mp3 vicky.mp3 yaz.mp3'.split(' ');
+const cacheName='second-bell-4.4.1';
+const files='cast.webp roles.js index.html style.css cover.png icon.png three.min.js campaign.js city.js jobs.js streets.js kho.js citystory.js mood.js stunts.js player.js play.js engines.mp3 coach.mp3 vicky.mp3 yaz.mp3'.split(' ');
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(cacheName);
  await cache.addAll(files.map(f=>new Request(f,{cache:'reload'})));

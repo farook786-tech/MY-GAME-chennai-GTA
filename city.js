@@ -59,7 +59,7 @@ function createRenderer(){
     for(const o of beacons)if(o.visible)disk(o.position.x,o.position.z,.17,'#ffcb58');
     if(marker.visible)disk(marker.position.x,marker.position.z,1.8+.22*Math.sin(5*t),'#ffcd44',true)
    }
-   if(court||ride<0)person(hero,'#ff9e32');
+   if(court||ride<0)person(hero,hero.userData.tint||'#ff9e32');
    disk(x,z,court||ride<0?.61:vehicleRadius[ride]+.23,'#ffdc51',true);
    if(!court){g.translate(x,z);g.rotate(yaw);let a=ride<0?1:vehicleRadius[ride]+.73;g.beginPath();g.moveTo(0,-a-.6);g.lineTo(-.42,-a);g.lineTo(.42,-a);g.fillStyle='white';g.fill()}
    g.restore()

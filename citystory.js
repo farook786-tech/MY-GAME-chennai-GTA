@@ -1,5 +1,5 @@
 let story=false,step=0,seconds=0,wallet=0,stage=null,nav=[],navTimer=0,voiceTime=0,first=true,handleTime=0,tracked=0,coolOff=0,trail=[],parked=false,boost=100,turbo=false,braking=false,objective=null,awaitAction=false,boosted=false,chapterBanner=0,sceneTime=0;
-const worldKey='sb.streets.4';
+let worldKey='sb.streets.4';
 const quarry=buildTruck(6),pursuer=buildTruck(7),contact=human('#efc16c',true),bag=group(),fugitive=human('#ce4c2e',true);
 part(bag,'#d97729',0,.36,0,.78,.58,.46);part(bag,'#282329',0,.41,0,.8,.06,.47);part(bag,'#23232a',0,.697,0,.27,.096,.11);
 const actors=[quarry,pursuer,contact,bag,fugitive];
@@ -12,7 +12,7 @@ function hideStory(){
  for(let k of ['call','banner','drivePad'])$(k).hidden=true;
  turbo=braking=false;marker.visible=false;awaitAction=false
 }
-function stopJob(){episode='';episodeSave=null;story=false;stage=null;hideStory()}
+function stopJob(){dress(role);episode='';episodeSave=null;story=false;stage=null;hideStory()}
 function profile(){try{return JSON.parse(localStorage.getItem(worldKey))||{}}catch{return {}}}
 function checkpoint(){
  if(!story)return;
@@ -30,6 +30,8 @@ function launch(brief=true){
  idx=data.idx||0;step=data.step||0;seconds=data.seconds||0;wallet=data.wallet||0;boosted=!!data.boosted;
  boost=100;
  if(data.x!==undefined)mount(data.ride,data.x,data.z,data.yaw);
+ else if(role===1){mount(-1,0,32,0);rides[2].position.set(-2.7,0,32)}
+ else if(role===2){mount(-1,-90,62,0);rides[9].position.set(-87.3,0,62)}
  else mount(1,0,39,0);
  if(Array.isArray(data.parkedRides))data.parkedRides.forEach(([a,b,h],i)=>{
  if(i!==ride&&rides[i]&&valid(a,b)){rides[i].position.set(a,0,b);rides[i].rotation.y=h}
@@ -37,18 +39,24 @@ function launch(brief=true){
  state('play');prepare();if(brief)chapter()
 }
 function ending(){
+ if(role)return roleFinale();
  let d=profile();
- card('Chennai   /   2031','One more mark','The school stays open. {player} and Yazhini hang the old doorframe at their free Saturday lab. Under the last pencil line, Amma writes “Made room for someone else.”\n\n'+Math.floor((d.seconds||0)/60)+' min in the city   •   ₹'+(d.wallet||0)+' saved',[['Free roam',roam],['Memories',()=>album(23,ending)],['Replay',()=>card('Story','Start over?','Only the new city campaign will reset.',[['Cancel',ending],['Restart',()=>{try{localStorage.removeItem(worldKey)}catch{}launch()}]])],['Menu',menu]])
+ card('Chennai   /   2031','One more mark','The school stays open. {player} and Yazhini hang the old doorframe at their free Saturday lab. Under the last pencil line, Amma writes “Made room for someone else.”\n\n'+Math.floor((d.seconds||0)/60)+' min in the city   •   ₹'+(d.wallet||0)+' saved',[['Free roam',roam],['Memories',()=>album(23,ending)],['Replay',()=>card('Story','Start over?','Only the engineer’s story will reset.',[['Cancel',ending],['Restart',()=>{try{localStorage.removeItem(worldKey)}catch{}launch()}]])],['Menu',menu]])
 }
 function radio(who,msg,duration=6){$('caller').textContent=cast(who);$('words').textContent=cast(msg);$('call').hidden=false;voiceTime=duration;
  if(episode)lineAudio(episode+':'+step);
- else if(!idx&&stage)lineAudio('coach:'+(step+1));else localRead(msg);
+ else if(!role&&!idx&&stage)lineAudio('coach:'+(step+1));else localRead(msg);
 }
 function title(str){$('banner').textContent=str;$('banner').hidden=false;chapterBanner=2.6}
 function prepare(){
  hideStory();stage=job()[2][step];objective=places[stage.where].slice();navTimer=handleTime=tracked=coolOff=sceneTime=0;nav=[];trail=[];
  let [a,b]=objective;
  for(let o of actors)o.position.set(a,0,b);
+ if(!episode&&role&&idx===0&&step<2){
+   quarry.visible=true;
+   if(role===1)quarry.position.set(step===0?1:-27,0,step===0?23:55);
+   else quarry.position.set(-91,0,56);
+ }
  contact.visible=['talk','collect'].includes(stage.type);bag.visible=stage.type==='take';
  if(episode==='yaz'&&step===2){contact.visible=true;contact.position.set(a+1.6,0,b)}
  if(stage.type==='fight'){
@@ -160,8 +168,8 @@ function mission(dt){
  if(type==='drive')done=d<5&&ride>=0&&grounded;
  if(type==='collect')done=d<5&&ride>=0&&Math.abs(pace)<3.5&&grounded;
  if(type==='talk'||type==='take'||type==='photo'){
- close=d<(type==='photo'?8:4.6)&&ride<0;
- label=type==='talk'?'Talk':type==='take'?'Pick up':'Photo';
+ close=d<(type==='photo'?(role===1&&!episode?13:8):4.6)&&ride<0;
+ label=type==='talk'?'Talk':type==='take'?'Pick up':role===2&&!episode&&checkScenes[2][idx+'.'+step]?'Inspect':'Photo';
  if(close)contact.rotation.y=Math.atan2(objective[0]-x,objective[1]-z)
  }
  awaitAction=close;
@@ -185,11 +193,12 @@ function mission(dt){
 }
 function interact(){
  if(!story||!awaitAction||ride>=0)return false;
+ if(stage.type==='photo'&&inspectClue())return true;
  if(stage.type==='photo'){noise(.08,4300,.61);noise(.1,3000,.32,.105);$('veil').animate?.([{background:'#fff'},{background:'transparent'}],{duration:350});fx(260,.07)}
  complete();return true
 }
 function album(i,back){
- let ch=book[i],limit=Math.min(23,profile().idx||0),buttons=[['Back',back]];
+ let ch=role?['Chapter '+(i+1),routes[role][i][0],castList[role].job,stories[role][i]]:book[i],limit=Math.min(23,profile().idx||0),buttons=[['Back',back]];
  if(i>0)buttons.push(['Previous',()=>album(i-1,back)]);
  if(i<limit)buttons.push(['Next',()=>album(i+1,back)]);
  card('Memories  /  '+ch[0]+'  •  '+ch[2],ch[1],ch[3],buttons)
@@ -199,7 +208,7 @@ function phone(){
  pace=0;
  let go=()=>state('play');
  let options=[['Return',go],['Edit name',()=>identify(phone,true)],['Memories',()=>album(Math.min(idx,23),phone)],['Call a bike',()=>{let spots=[[x+3,z],[x-3,z],[x,z+3],[x,z-3],[x,z]].filter(a=>valid(...a,1));let a=spots.find(p=>rides.every((v,i)=>i===1||gap(p,loc(v))>vehicleRadius[i]+.8));if(!a){go();hint('Move towards the road and call again',3);return}mount(1,...a,yaw);go()}],['Retry checkpoint',()=>launch(false)],['Story recap',()=>chapter(0,phone)]];
- options.push(['Replay call',()=>{go();radio(job()[1],stage.line,8)}],['Garage',()=>garage(phone)]);if(episode)options.splice(2,1);if(episode)options.splice(options.findIndex(o=>o[0]==='Story recap'),1);if(stage.type==='fight'&&!episode)options.push(['Quiet entrance',()=>{go();objective=[-105,96];navTimer=0;radio('Vicky','Use the north entrance on foot. Keep your weapon down.',7)}]);
+ options.push(['Replay call',()=>{go();radio(job()[1],stage.line,8)}],['Garage',()=>garage(phone)]);if(episode)options.splice(2,1);if(episode)options.splice(options.findIndex(o=>o[0]==='Story recap'),1);options.push(...skillOptions());if(stage.type==='fight'&&!episode)options.push(['Quiet entrance',()=>{go();objective=[-105,96];navTimer=0;radio('Vicky','Use the north entrance on foot. Keep your weapon down.',7)}]);
  if(wallet>=900&&!boosted)options.push(['Tune engine ₹900',()=>{boosted=true;wallet-=900;checkpoint();go()}]);
  if(wallet>=250)options.push(['Repair & heal ₹250',()=>{wallet-=250;health=100;if(ride>=0)bodywork[ride]=100;checkpoint();go()}]);
  card('{player}   /   ₹'+wallet+'   •   '+Math.floor(seconds/60)+' min',job()[0],job()[1]+'  —  '+stage.line+'\n\n'+stage.title+'   /   '+locationLabel()+'\n'+instruction(),options)
@@ -236,6 +245,10 @@ function locationLabel(){
  return ({light:'Lighthouse',pier2:'Fishing boats',roof:'Harbour gate',field:'School ground',press:'Print shop',station:'Police station',tea:'Tea shop',beach:'Marina Beach',bus:'Bus stop',office:'Survey office'})[stage.where]||stage.where.toUpperCase()
 }
 function instruction(){
+ if(!episode&&stage.type==='photo'){
+  if(role===1)return '13 m lens • Exit → Photo. Phone-la Contact sheet paaru.';
+  if(role===2&&checkScenes[2][idx+'.'+step])return 'Vandiya niruthu. Exit → Inspect. Fault-a kandupidi.'
+ }
  return ({
  chase:'Stick ↑ or W to drive. Orange van-kitta 5 m varaikkum po.',
  take:'Gold dots-a follow pannu. Exit → bag pakkathula Pick up.',
@@ -250,13 +263,13 @@ function instruction(){
  })[stage.type]
 }
 function chapter(bonus=0,back=null){
- const prologue=idx===0&&step===0;
+ const prologue=!role&&idx===0&&step===0;
  const proceed=()=>{pace=0;state('play');radio(job()[1],stage.line,8);hint(instruction(),6)};
  const brief=()=>card('Chennai  /  '+locationLabel()+'  •  '+(step+1)+' of '+job()[2].length,
  stage.title, (prologue?'Coach: “{player}, namma ground school-ukku sondham nu prove panna pazhaya video venum. Camera-va orange van-la thookittu poraanga!”':stage.line)+'\n\n'+instruction(),
  [[prologue?'Start chase →':'Play →',proceed],['Back',()=>chapter(bonus,back)]]);
  card((bonus?'Saved  +₹'+bonus+'   /   ':'')+'Chapter '+(idx+1)+' of 24  •  '+(prologue?'{player}':job()[1]),
- prologue?'En ground, en kadhai':job()[0],chapterText[idx],
+ prologue?'En ground, en kadhai':job()[0],stories[role][idx],
  back?[['Back',back]]:[[prologue?'Coach calls →':'Next objective →',brief],['Play now',proceed],['Menu',menu]]);if(prologue)lineAudio('coach:0')
 }
 
@@ -275,9 +288,9 @@ const sideJobs={
  photo('beach','Take a sunset photo','Inga niruthu. Andha velichathula namma rendu perum oru photo eduthukkalaam.'),
  meet('light','Walk to the lighthouse','Unkooda irukkumbodhu neram porathe theriyala. Naalaikkum varuviya?')]]
 };
-function job(){return episode?sideJobs[episode]:jobs[idx]}
+function job(){return episode?sideJobs[episode]:routes[role][idx]}
 function extras(){
- card('Chennai  /  Side stories','One evening in Chennai','Vicky needs help at the harbour. Yazhini wants an evening away from work. Pick either story. Your main checkpoint stays safe.',
+ card('Chennai  /  Side stories','One evening in Chennai','Play as the engineer in these two side stories. Vicky needs help at the harbour. Yazhini wants an evening away from work. Pick either story. Your main checkpoint stays safe.',
  [['Harbour rescue',()=>episodeIntro('vicky')],['Marina date',()=>episodeIntro('yaz')],['Drive a vehicle',()=>garage(menu)],['Menu',menu]])
 }
 function episodeIntro(id){
@@ -285,7 +298,7 @@ function episodeIntro(id){
  card('Side story  /  '+sideJobs[id][1],sideJobs[id][0],
  rescue?'Vicky-a kaapaathu. Red markers thaan rivals. Fire targets the closest rival. Hold to shoot, or use Punch nearby. After the yard is clear, pick up the bag and take the truck to the gate.':'Yazhini studio pakkathula wait panraa. Car-la gold ring-kulla brake pannu. Marina-la oru photo eduthuttu rendu perum lighthouse varaikkum nadandhu polaam.',
  [['Start →',()=>{
-  roam();episode=id;story=true;step=seconds=wallet=0;idx=rescue?5:12;episodeSave=null;
+  roam();dress(0);episode=id;story=true;step=seconds=wallet=0;idx=rescue?5:12;episodeSave=null;
   if(rescue){mount(-1,-105,111,0);rides[9].position.set(-102,0,112)}
   else mount(2,-90,0,0);
   state('play');prepare()

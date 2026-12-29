@@ -1,5 +1,5 @@
 // Player identity stays on the device. Renaming does not reset checkpoints.
-const nameKey='secondBell.player.v1';
+let nameKey='secondBell.player.v1';
 let playerName='',afterName=null;
 function cleanName(raw){
  const s=raw.normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,'').trim().replace(/\s+/g,' ');
@@ -32,7 +32,7 @@ $('nameForm').onsubmit=e=>{
  try{localStorage.setItem(nameKey,value)}catch{}
  playerBadge();
  if(story&&stage){$('caller').textContent=cast(job()[1]);$('words').textContent=cast(stage.line)}
- const next=afterName;closeName();if(next)next()
+ const next=afterName;closeName();if(next)next();else if(mode==='menu')menu()
 };
 $('rename').onclick=()=>identify(null,true);
 playerBadge();

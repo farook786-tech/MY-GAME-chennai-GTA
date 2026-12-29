@@ -27,11 +27,43 @@
 @media(max-width:600px){#drivePad{bottom:120px}#drivePad #horn{position:absolute;right:70px;bottom:0}}
 @media(orientation:landscape) and (max-width:980px){#drivePad #horn{position:absolute;right:0;bottom:64px}#call{left:42%;width:30vw}#home .row{max-width:89vw}}
 @media(max-height:430px){#home{padding:3vh 6vw}#home h1{font-size:14vh;margin:1vh 0 2vh}#home button{padding:9px 11px}#home #foot{margin-top:5px}}
+#castPanel{background:radial-gradient(ellipse at 55% 0%,#18313c,#060d14 80%);z-index:9;align-items:center;padding:4vh 5vw;overflow-y:auto;justify-content:safe center}
+#castPanel,#castPanel *{touch-action:pan-y}
+.castHead,#castGrid,.castNote{width:min(1040px,90vw)}
+.castHead{display:flex;align-items:center;justify-content:space-between}
+.castHead h2{font-size:clamp(25px,4.8vh,50px);margin:4px 0 14px}
+#castGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(8px,1.5vw,22px)}
+.portrait{height:min(66vh,535px);position:relative;overflow:hidden;padding:0;isolation:isolate;text-align:left;display:flex;align-items:end;border:1px solid #ffffff40;border-bottom:3px solid var(--accent);border-radius:11px}
+.portrait:focus-visible,.portrait:hover{outline:2px solid var(--accent);outline-offset:2px}
+.photo{position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#070f16 1%,#06101ae6 22%,#0000 65%),url(cast.webp) var(--slot) 12% / 300% auto no-repeat}
+.bio{padding:clamp(10px,1.5vw,20px);display:flex;flex-direction:column;gap:7px;color:white;text-shadow:0 1px 4px #07131d}
+.bio small,.progress{color:var(--accent);font-size:12px;letter-spacing:.6px}
+.bio strong{font:700 clamp(24px,2.8vw,38px)/1 Georgia}
+.hook{line-height:1.35;font-weight:400;font-size:clamp(13px,1.2vw,16px)}
+.castNote{font-size:13px;color:#b6c6d3;margin-top:13px}
+@media(orientation:portrait){
+ #castGrid{grid-template-columns:1fr;gap:10px}.portrait{height:clamp(139px,22vh,215px)}
+ .photo{right:62%;background:linear-gradient(90deg,#0000 68%,#0b1b22),url(cast.webp) var(--slot) 20% / 300% auto no-repeat}
+ .bio{padding:8px 9px 8px 37%;align-self:center;gap:5px}.bio small,.progress{font-size:11px}.hook{font-size:12px}
+ #castPanel{padding:3vh 5vw}
+}
+@media(orientation:landscape) and (max-height:530px){
+ #castPanel{padding:2vh 4vw}.castHead h2{font-size:23px;margin:2px 0 7px}.castHead small{font-size:9px}
+ .castNote{font-size:11px;margin-top:7px}.portrait{height:71vh}.bio{gap:3px;padding:9px}.bio strong{font-size:22px}.bio small,.progress{font-size:10px}.hook{font-size:11px}.photo{background-position:0 0,var(--slot) 24%}
+}
+@media(max-height:350px) and (orientation:landscape){.hook{display:none}}
+#home[data-role="1"] .hot{background:#64e2d2}#home[data-role="2"] .hot{background:#94bbff}
+@media(orientation:portrait){.castHead h2{font-size:clamp(23px,7.5vw,37px)}.castHead small{font-size:10px}.castHead button{padding:10px 13px}}
+@media(min-aspect-ratio:2/1){.photo{background-position:0 0,var(--slot) 21%}}
 </style>
 <canvas id="world"></canvas>
-<div id="veil"></div><section id="home"><small>சென்னை &nbsp; / &nbsp; 2006 — 2031</small><h1>SECOND<br><em>BELL</em></h1><div style="font:italic 19px Georgia">Namma school ground-a kaapaathanum.</div><p id="save"></p><div class="row"><button class="hot" id="start">Story mode ▸</button><button id="free">Free roam</button><button id="extras">Side stories</button><button id="garage">Garage</button><button id="khoBtn">Extra · Kho-kho</button></div><button id="audioBtn" aria-label="Toggle game sound">Sound on</button><button id="rename" aria-label="Edit player name"></button><div id="foot">CHENNAI STORIES &nbsp; / &nbsp; 04.3   /   MARINA NIGHTS</div></section>
+<div id="veil"></div><section id="home"><small>சென்னை &nbsp; / &nbsp; 2006 — 2031</small><h1>SECOND<br><em>BELL</em></h1><div id="motto" style="font:italic 19px Georgia">Namma school ground-a kaapaathanum.</div><p id="save"></p><div class="row"><button class="hot" id="start">Story mode ▸</button><button id="roles">Switch character</button><button id="free">Free roam</button><button id="extras">Side stories</button><button id="garage">Garage</button><button id="khoBtn">Extra · Kho-kho</button></div><button id="audioBtn" aria-label="Toggle game sound">Sound on</button><button id="rename" aria-label="Edit player name"></button><div id="foot">CHENNAI STORIES &nbsp; / &nbsp; 04.4   /   MARINA NIGHTS</div></section>
 <div id="hud" hidden><div id="call" hidden><small id="caller"></small><span id="words"></span></div><div id="banner" hidden></div><div id="drivePad" hidden><button id="horn">Horn</button><button id="brakeBtn">Brake</button><button id="boostBtn">⚡ 100</button></div><div id="status" hidden><div id="life"></div><div id="hp"></div></div><button id="mapBtn" hidden>Map</button><div id="fight" hidden><button id="fist">Punch</button><button id="fire">Fire</button></div><div id="task"><small id="year"></small><span id="goal"></span></div><canvas id="rad" width="196" height="196"></canvas><button id="pause">Ⅱ</button><div id="stick"><div id="nub"></div></div><button class="hot" id="act">Run</button><div id="tip"></div></div>
 <section id="card" hidden><article><small id="stamp"></small><h2 id="heading"></h2><p id="line"></p><div id="choices" class="row"></div></article></section>
+<section id="castPanel" role="dialog" aria-modal="true" aria-label="Choose your story" hidden>
+<div class="castHead"><div><small>CHENNAI &nbsp; / &nbsp; THREE LIVES</small><h2>Choose your story</h2></div><button id="castBack">Back</button></div>
+<div id="castGrid"></div><div class="castNote">One case. Three perspectives. Each character has a separate save on this device.</div>
+</section>
 <section id="nameScreen" hidden role="dialog" aria-modal="true" aria-labelledby="nameTitle">
 <form id="nameForm">
 <small>Second Bell &nbsp; / &nbsp; Player</small>
@@ -41,4 +73,4 @@
 <p>Use a nickname for your story. It stays on this device.</p>
 <div class="row"><button id="confirmName" class="hot" type="submit">Play →</button><button id="cancelName" type="button">Cancel</button></div>
 </form></section>
-<script src="three.min.js"></script><script src="campaign.js"></script><script src="city.js"></script><script src="jobs.js"></script><script src="streets.js"></script><script src="kho.js"></script><script src="citystory.js"></script><script src="mood.js"></script><script src="stunts.js"></script><script src="player.js"></script><script src="play.js"></script></html>
+<script src="three.min.js"></script><script src="campaign.js"></script><script src="city.js"></script><script src="jobs.js"></script><script src="streets.js"></script><script src="kho.js"></script><script src="citystory.js"></script><script src="mood.js"></script><script src="stunts.js"></script><script src="player.js"></script><script src="roles.js"></script><script src="play.js"></script></html>

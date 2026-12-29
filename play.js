@@ -115,8 +115,11 @@ function state(s){
 function menu(){
  stopJob();standalone=false;free=false;field=false;reset();state('menu');
  let d=profile();
- $('save').textContent=d.idx===24?'Finale   /   Second Bell':d.x!==undefined?'Continue   /   '+jobs[d.idx][0]:'Marina Beach   /   The stolen frame';
- $('start').textContent=d.x===undefined?'Start story  →':'Continue  →'
+ $('save').textContent=d.idx===24?'Finale   /   Second Bell':d.x!==undefined?castList[role].job+'  /  '+routes[role][d.idx][0]:castList[role].job+'  /  '+castList[role].title;
+ $('start').textContent=d.x===undefined?'Choose story →':'Continue →';
+ $('roles').textContent=d.x===undefined?'Play '+(playerName||castList[role].name):'Switch character';
+ $('motto').textContent=['Namma school ground-a kaapaathanum.','Oru photo. Oru saatchi. Oru vaaku.','En garage. En peru. En poruppu.'][role];
+ $('home').dataset.role=role
 }
 function card(tag,title,line,buttons,s='dialog'){
  state(s);$('stamp').textContent=cast(tag);$('heading').textContent=cast(title);$('line').textContent=cast(line);$('choices').replaceChildren();
@@ -127,7 +130,7 @@ function done(){finishHalf()}
 function pause(){
  if(mode!=='play')return;
  previous=mode;
- card('Chennai  /  paused',standalone?'Kho-kho':story?job()[0]:'Free roam',(field?spec[actType][1]+'\n':'')+(field&&actType!=='route'?'Gold = you. Move with the stick or arrow keys. E or Space for action.':'WASD or joystick to move. Drag to look. E for action. Story checkpoints save automatically.'),[['Resume',resume],...(field&&actType==='chase'?[[strict?'Use assisted turns':'Use pole turns',()=>{strict=!strict;heading=0;resume()}]]:[]),[lite?'Enable shadows':'Low graphics',toggleGraphics],...(story?[['Phone',phone],['Free roam',roam]]:free?[['Reset',roam]]:[]),[silent?'Sound on':'Mute',()=>{audioToggle();resume()}],['Menu',menu]],'pause')
+ card('Chennai  /  paused',standalone?'Kho-kho':story?job()[0]:'Free roam',(field?spec[actType][1]+'\n':'')+(field&&actType!=='route'?'Gold = you. Move with the stick or arrow keys. E or Space for action.':'WASD or joystick to move. Drag to look. E for action. Story checkpoints save automatically.'),[['Resume',resume],...(field&&actType==='chase'?[[strict?'Use assisted turns':'Use pole turns',()=>{strict=!strict;heading=0;resume()}]]:[]),[lite?'Enable shadows':'Low graphics',toggleGraphics],...(story?[['Phone',phone],['Switch character',()=>{menu();showCast()}],['Free roam',roam]]:free?[['Reset',roam]]:[]),[silent?'Sound on':'Mute',()=>{audioToggle();resume()}],['Menu',menu]],'pause')
 }
 function toggleGraphics(){
  lite=!lite;R.shadowMap.enabled=sun.castShadow=!lite;resize();
@@ -135,7 +138,7 @@ function toggleGraphics(){
  resume()
 }
 function resume(){state(previous);pace=0}
-$('pause').onclick=pause;$('start').onclick=()=>identify(launch);$('free').onclick=()=>identify(roam);
+$('pause').onclick=pause;$('start').onclick=()=>profile().x===undefined?showCast():identify(launch);$('roles').onclick=()=>profile().x===undefined?identify(launch):showCast();$('free').onclick=()=>identify(roam);
 function hint(str,n=2){$('tip').textContent=str;toast=n}
 function nearest(){let best=-1,d=3.1;rides.forEach((o,i)=>{let r=Math.hypot(o.position.x-x,o.position.z-z);if(r<d){best=i;d=r}});return best}
 function valid(a,b,r=.48){
@@ -168,7 +171,7 @@ stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{if(e.poin
 $('world').onpointerdown=e=>{if(mode==='play'&&(!field||actType==='route')){look=e.pointerId;prev=e.clientX;$('world').setPointerCapture(look)}};
 $('world').onpointermove=e=>{if(e.pointerId===look){yaw+=(e.clientX-prev)*.009;prev=e.clientX}};
 $('world').onlostpointercapture=()=>look=null;
-addEventListener('keydown',e=>{if(!$('nameScreen').hidden){if(e.key==='Escape')closeName();return}keys[e.code]=1;if(!e.repeat){if(e.code==='KeyE'||(field&&actType!=='route'&&e.code==='Space')){e.preventDefault();action()}if(e.code==='KeyH'&&mode==='play')horn();if(e.code==='KeyF'&&mode==='play'&&!$('fight').hidden)strike(false);if(e.code==='Space'&&free&&mode==='play'&&!$('fight').hidden){e.preventDefault();strike(true)}if(e.code==='KeyM'&&free&&mode==='play')phone();if(e.code==='Escape')mode==='pause'?resume():pause();}});
+addEventListener('keydown',e=>{if(!$('castPanel').hidden){if(e.key==='Escape')$('castBack').click();return}if(!$('nameScreen').hidden){if(e.key==='Escape')closeName();return}keys[e.code]=1;if(!e.repeat){if(e.code==='KeyE'||(field&&actType!=='route'&&e.code==='Space')){e.preventDefault();action()}if(e.code==='KeyH'&&mode==='play')horn();if(e.code==='KeyF'&&mode==='play'&&!$('fight').hidden)strike(false);if(e.code==='Space'&&free&&mode==='play'&&!$('fight').hidden){e.preventDefault();strike(true)}if(e.code==='KeyM'&&free&&mode==='play')phone();if(e.code==='Escape')mode==='pause'?resume():pause();}});
 addEventListener('blur',()=>{heldFire=false;keys={};joy=[0,0];look=stickId=null;turbo=braking=false;$('nub').style.transform=''});
 addEventListener('keyup',e=>delete keys[e.code]);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 function radar(a,b){
