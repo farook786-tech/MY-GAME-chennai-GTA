@@ -17,7 +17,7 @@ function createRenderer(){
   }
   function car(o,col,i){
    if(!o.visible)return;
-   let w=i===1?.7:i===3?2.25:1.75,h=vehicleRadius[i]*2;
+   let w=onBike(i)?.7:i===3?2.25:1.75,h=vehicleRadius[i]*2;
    g.save();g.translate(o.position.x,o.position.z);g.rotate(-o.rotation.y);
    rect(.09,.14,w+.24,h+.25,'#132331');rect(0,0,w,h,col);
    rect(0,-h*.22,w*.84,h*.19,'#234154');rect(0,h*.31,w*.82,h*.13,'#32465a');
@@ -31,10 +31,10 @@ function createRenderer(){
    g.translate(W/2,H*(court?.54:.62));g.scale(k,k);g.rotate(court?(wide?-pi/2:0):-yaw);g.translate(court?45:-x,court?15:-z);
    if(!court){
     rect(60,0,106,700,'#d6b582');rect(116,0,200,700,'#24849a');
-    for(const a of roads)rect(a,0,10,314,'#304152');
-    for(const a of cross)rect(-60,a,130,10,'#304152');
-    for(const a of roads)for(let b=-157;b<157;b+=4)rect(a,b,.11,2,'#f1ce8c');
-    for(const a of cross)for(let b=-124;b<5;b+=4)rect(b,a,2,.11,'#f1ce8c');
+    for(const a of allRoads)rect(a,0,10,314,'#304152');
+    for(const a of cross)rect(-105,a,220,10,'#304152');
+    for(const a of allRoads)for(let b=-157;b<157;b+=4)rect(a,b,.11,2,'#f1ce8c');
+    for(const a of cross)for(let b=-214;b<5;b+=4)rect(b,a,2,.11,'#f1ce8c');
     for(const [a,b] of blocks){
      rect(a+.45,b+.65,17.5,17.5,'#29414a');rect(a,b,17.24,17.24,'#ede0c1');
      rect(a,b,16.5,16.5,['#aa7968','#7f939c','#c49975'][Math.abs(a+b)/30%3]);
@@ -77,7 +77,7 @@ S.add(new T.HemisphereLight(0xffe7db,0x9e8495,1.48));
 let sun=new T.DirectionalLight(0xffc37e,3.25);sun.position.set(25,38,-35);S.add(sun);
 let sky=new T.Mesh(new T.SphereGeometry(260,32,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,
 vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-fragmentShader:'varying vec3 v;void main(){vec3 d=normalize(v); float l=length(d-normalize(vec3(.38,.145,-1.))); vec3 c=mix(vec3(1.,.56,.27),vec3(.082,.21,.33),smoothstep(.0,.65,d.y)); gl_FragColor=vec4(c+vec3(1.,.68,.29)*(.45*exp(-6.*l)+1.-smoothstep(.037,.039,l)),1.);}' 
+fragmentShader:'varying vec3 v;void main(){vec3 d=normalize(v); float l=length(d-normalize(vec3(.38,.145,-1.))); vec3 c=mix(vec3(1.,.56,.27),vec3(.082,.21,.33),smoothstep(.0,.65,d.y)); gl_FragColor=vec4(c+vec3(1.,.68,.29)*(.45*exp(-6.*l)+1.-smoothstep(.037,.039,l)),1.);}'
 }));S.add(sky);
 let seed=344;function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const cube=new T.BoxGeometry(),tube=new T.CylinderGeometry(.5,.5,1,12),orb=new T.SphereGeometry(.5,12,9),batches=new Map(),mat=new T.MeshStandardMaterial({roughness:.86});
@@ -254,6 +254,30 @@ for(let z of [-22.7,-7.3])b('#f6d6a2',-45,.82,z,.105,1.6,.105,tube);
 for(let i=0;i<6;i++){
  let a=-33.7,z=-20.5+i*2.15;
  b('#3a3530',a,.42,z,.66,.85,.65,tube);b('#ffaf56',a,.88,z,.67,.11,.67,tube)
+}
+const allRoads=[-210,-150,...roads];
+b('#68836b',-176,-.18,0,80,.26,326);
+for(let a of [-210,-150]){
+ b('#343e4c',a,-.06,0,11,.12,320);
+ for(let j=-157;j<158;j+=4){
+  b('#faf2cf',a,.01,j,.15,.02,2);
+  for(let k of [-1,1])b(j%8===-1||j%8===7?'#ff583c':'#fff9de',a+5*k,.01,j,.58,.02,4)
+ }
+}
+for(let z of cross){
+ b('#404958',-170,-.02,z,92,.08,10);
+ for(let j=-213;j<-125;j+=5)b('#ffdb94',j,.027,z,2,.01,.15)
+}
+for(let i=0;i<16;i++)for(let j=0;j<3;j++)b((i+j)%2?'#121d33':'#fff7d4',-154.5+i*.6,.045,j*.6,.6,.02,.6);
+for(let a of [-150,-210])for(let z of [-60,0,60]){
+ for(let d of [-1,1])b('#ff5b38',a+d*5,2.6,z,.45,5.2,.5);
+ b('#172839',a,5.2,z,10.6,.95,.6);
+ for(let i=-4;i<=4;i++)b(i%2?'#ff6937':'#fff0cb',a+i,5.2,z,.85,.45,.64)
+}
+for(let z=-135;z<150;z+=30){
+ blocks.push([-180,z]);
+ for(let i=0;i<6;i++)b(i%2?'#2b5068':'#f3b265',-180,i*.36,z,16-i*2,.72,16);
+ b('#18414f',-180,3,z,6,1,16)
 }
 // Divide fixed scenery into city blocks to cull distant geometry on mobile.
 for(let [geo,items] of batches){

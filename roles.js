@@ -38,7 +38,7 @@ function roleFinale(){
  const photographer=role===1;
  card('Chennai  /  2031   •   '+castList[role].job,photographer?'Both sides of the lens':'A name on the board',
  photographer?'“Akka, konjam siringa!” My first student takes my portrait. The ground is safe. Selvi and Revathi open our free photography school. The first print on the wall carries her credit, not mine.':'Revathi opens the shutters. Two names painted above the door, a row of toolboxes below. Appa arrives in his old auto. “Inime yaaru boss?” he asks. We point to the students.',
- [['Choose another story',()=>{menu();showCast()}],['Memories',()=>album(23,roleFinale)],['Replay',()=>card('Replay','Start again?','Only this character’s progress will reset.',[['Cancel',roleFinale],['Restart',()=>{try{localStorage.removeItem(worldKey)}catch{}launch()}]])],['Menu',menu]])
+ [['Choose another story',()=>{menu();showCast()}],['Memories',()=>album(23,roleFinale)],['Replay',()=>card('Replay','Start again?','Only this character’s progress will reset.',[['Cancel',roleFinale],['Restart',()=>{try{localStorage.removeItem(worldKey);remember('route'+role,null);remember('first'+role,null)}catch{}launch()}]])],['Menu',menu]])
 }
 function roleStorage(i){try{return JSON.parse(localStorage.getItem(castList[i].key))||{}}catch{return {}}}
 function showCast(){

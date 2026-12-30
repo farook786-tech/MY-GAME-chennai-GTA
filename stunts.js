@@ -30,10 +30,10 @@ function stunt(dt,turn){
    if(air>.51){let m=Math.round(air*launchV);boost=Math.min(100,boost+28);fx(112,.28);hint('Jump  /  '+m+' m   •   +28 boost',2)}
   }
  }
- steerTilt+=((ride===1?-.29:-.04)*turn*Math.min(1,Math.abs(pace)/7)-steerTilt)*Math.min(1,dt*9);
+ steerTilt+=((onBike(ride)?-.29:-.04)*turn*Math.min(1,Math.abs(pace)/7)-steerTilt)*Math.min(1,dt*9);
  car.rotation.order='YXZ';car.rotation.x=grounded?(slope?.196:0):clamp(vertical*.042,-.24,.31);car.rotation.z=steerTilt;
  car.position.y=lift;
- if(ride===1){hero.rotation.order='YXZ';hero.rotation.z=steerTilt}
+ if(onBike(ride)){hero.rotation.order='YXZ';hero.rotation.z=steerTilt}
  previousZ=z
 }
 let heat=0,wanted=false,policeClock=0;

@@ -34,6 +34,10 @@ function buildTruck(i){
  return g
 }
 for(let i=3;i<fleet.length;i++)rides.push(buildTruck(i));
+fleet.push('Kadal 250','Coral GT');km.push(26,24);vehicleRadius.push(.68,1.72);parking.push([-147,12],[-147,22]);
+rides.push(vehicle(2,'#25e7ba'),vehicle(0,'#ff6454'));
+part(rides[11],'#191a24',0,1.21,1.55,1.98,.1,.38);
+for(let d of [-1,1])part(rides[11],'#191a24',d*.69,1,1.55,.08,.4,.1);
 const officers=[],rivals=[];
 function uniform(military){
  let o=human(military?'#656e42':'#eee8d3',true);
@@ -61,8 +65,8 @@ let health,bodywork,attackCd,reloading,bullets,iframes,stun,shake,aggro,hitFx,ca
 let extraCars=[buildTruck(3),buildTruck(7),buildTruck(8),vehicle(0,'#2796aa'),buildTruck(5)];
 extraCars.forEach((o,i)=>{o.position.set(roads[i]-2.15,0,[-102,-42,79,9,80][i]);o.rotation.y=pi;traffic.push(o)});
 function resetStreet(){
- health=100;bodywork=fleet.map(()=>100);bullets=8;attackCd=reloading=iframes=stun=shake=aggro=hitFx=comboHits=roamTime=0;cash=0;combat=false;gun.visible=false;
- parking.forEach(([a,b],i)=>{rides[i].position.set(a,0,b);rides[i].rotation.y=0});
+ health=100;bodywork=fleet.map(()=>100);bullets=capacity();attackCd=reloading=iframes=stun=shake=aggro=hitFx=comboHits=roamTime=0;cash=0;combat=false;gun.visible=false;
+ parking.forEach(([a,b],i)=>{rides[i].position.set(a,0,b);rides[i].visible=available(i);rides[i].rotation.y=0});
  rivals.forEach(({o,i},k)=>{let q=rivals[k];o.position.set(-105+3*(i-1),0,103-i*2);q.life=100;q.timer=.5+i;q.knock=0;o.rotation.x=0;o.visible=false});
 }
 function flashLights(g){for(let o of g.children)if(o.userData.flash)o.material.emissiveIntensity=Math.sin(t*15)*o.userData.flash>0?3:.08}
@@ -85,7 +89,7 @@ function streetAI(dt){
  if(g.visible)flashLights(g);
  let red=i<5?Math.sin(t*1.9)>0:Math.sin(t*1.9)<0;
  if(red&&i%5===4&&Math.abs(pos.z-(30-dir*6))<.45)vel=0;
- let jam=rides.some((v,j)=>j!==ride&&Math.abs(v.position.x-(roads[i%5]-dir*2.15))<1.88&&Math.abs(v.position.z-pos.z)<range+vehicleRadius[j]+4.1);
+ let jam=rides.some((v,j)=>available(j)&&j!==ride&&Math.abs(v.position.x-(roads[i%5]-dir*2.15))<1.88&&Math.abs(v.position.z-pos.z)<range+vehicleRadius[j]+4.1);
  if(jam)pos.x+=(roads[i%5]-pos.x)*dt*4;
  else pos.x+=(roads[i%5]-dir*2.15-pos.x)*dt*2;
  pos.z+=dt*vel*dir*(jam?.53:1);
@@ -93,10 +97,10 @@ function streetAI(dt){
  if(free&&!(story&&!idx&&!step&&parked)&&lift<.8&&Math.abs(x-pos.x)<(ride<0?1.13:1.68)&&Math.abs(z-pos.z)<range+(ride<0?.2:vehicleRadius[ride]*.72)&&iframes<=0&&vel+Math.abs(pace)>2.5){
  crash(vel+Math.abs(pace)*.56);
  let dest=x+(pos.x>x?-1:1)*1.9;
- if(valid(dest,z,ride<0?.48:ride===1?.73:1.45))x=dest
+ if(valid(dest,z,ride<0?.48:onBike(ride)?.73:1.45))x=dest
  }
  });
- rides.forEach((o,i)=>{o.visible=Math.hypot(x-o.position.x,z-o.position.z)<76;if(o.visible)flashLights(o)});
+ rides.forEach((o,i)=>{o.visible=available(i)&&Math.hypot(x-o.position.x,z-o.position.z)<76;if(o.visible)flashLights(o)});
  officers.forEach(({o,a,b,m},i)=>{
  let d=Math.hypot(a-x,b-z),react=free&&d<24&&aggro>0;
  o.visible=d<53;if(!o.visible)return;
@@ -118,8 +122,8 @@ function strike(shoot){
  }
  if(target){
  let p=target.o.position;let dir=Math.atan2(p.x-x,z-p.z);hero.rotation.y=-dir;yaw=dir;
- comboHits++;target.life=Math.max(0,target.life-(shoot?45:comboHits%3===0?55:32));target.knock=.29;target.timer=Math.max(.45,target.timer);
- if(!target.life){cash+=100;hint(rivals.every(r=>!r.life)?'Yard clear • +300 pts':'Opponent down • +100',1.6)}
+ comboHits++;target.life=Math.max(0,target.life-(shoot?(account().gun?60:45):comboHits%3===0?55:32));target.knock=.29;target.timer=Math.max(.45,target.timer);
+ if(!target.life){let win=rivals.every(r=>!r.life);deposit(win?450:150);hint(win?'Yard clear • +₹450':'Opponent down • +₹150',2)}
  }else if(!combat)hint('Red markers are rivals',2);
  attackCd=shoot?.32:.42;hitFx=shoot?.16:-.26;
  if(shoot){
@@ -131,7 +135,7 @@ function strike(shoot){
 function street(dt){
  roamTime+=dt;
  attackCd=Math.max(0,attackCd-dt);iframes=Math.max(0,iframes-dt);aggro=Math.max(0,aggro-dt);stun=Math.max(0,stun-dt);shake=Math.max(0,shake-dt);
- if(reloading>0){reloading-=dt;if(reloading<=0)bullets=8}
+ if(reloading>0){reloading-=dt;if(reloading<=0)bullets=capacity()}
  hitFx-=Math.sign(hitFx)*Math.min(dt,Math.abs(hitFx));tracer.visible=hitFx>.096;gun.visible=hitFx>0&&ride<0;
  if(hitFx&&ride<0){
  let j=hero.pose.joints[1];j.arm.rotation.x=1.52;j.fore.rotation.x=.08;j.arm.rotation.z=.035
@@ -150,14 +154,11 @@ function street(dt){
  if(combat&&d<1.73&&ride<0&&q.timer<=0&&q.knock<=0){hurt(9,'Hit');q.timer=1.65}
  if(q.timer>1.38)q.o.pose.joints[0].arm.rotation.x=1.52
  }
- $('life').textContent='♥ '+Math.ceil(health)+(ride>=0?'  |  Ride '+Math.ceil(bodywork[ride])+'%  ·  '+Math.round(Math.abs(pace)*3.6)+' km/h':combat?'   •   '+cash+' pts':'')+(aggro>0?'   ⚠':'');
+ $('life').textContent='♥ '+Math.ceil(health)+(ride>=0?'  |  Ride '+Math.ceil(bodywork[ride])+'%  ·  '+Math.round(Math.abs(pace)*3.6)+' km/h':combat?'   •   ₹'+wallet:'')+(aggro>0?'   ⚠':'');
  $('hp').style.width=health+'%';$('veil').style.boxShadow=shake>0?'inset 0 0 60px #e43b2e':'';
  $('fight').hidden=ride>=0||story&&!combat;$('fire').textContent=reloading>0?'Reload':'Fire  '+bullets;
 }
-function cityMap(){
- let options=[['Marina',-1,41],['Harbour fight',-105,111],['Army camp',-102,-99],['Police',-105,21],['Clinic',-15,141],['Kho-kho',-45,-6]];
- card('Free roam   /   Fast travel','Chennai','Cyan dots are parked rides. Fight the red rivals at Harbour. The clinic restores health. Open Garage to drive any vehicle.',[...options.map(([n,a,b])=>[n,()=>{ride=-1;hero.visible=true;x=a;z=b;yaw=pace=0;state('play');if(n==='Harbour fight')hint('Face the red rivals • Punch or Fire to lock on',3)}]),['Garage',()=>garage(cityMap)],['Side stories',extras],['Back',()=>state('play')],['Menu',menu]])
-}
+
 // Small pooled debris burst and smoke trail for a damaged engine.
 const sparks=Array.from({length:15},()=>{let m=new T.Mesh(cube,new T.MeshBasicMaterial({color:0xffc555}));m.scale.set(.036,.035,.17);m.visible=false;S.add(m);return m});
 const smoke=Array.from({length:6},()=>{let m=new T.Mesh(orb,new T.MeshBasicMaterial({color:0x3c4042,transparent:true,opacity:.3,depthWrite:false}));m.visible=false;S.add(m);return m});
